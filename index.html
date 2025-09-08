@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=yes" />
+<title>중구 · 모바일 간편형 대형폐기물 스티커 계산기</title>
+<meta name="description" content="서울 중구 대형생활폐기물 수수료표 기반 — 가구류·가전제품류·기타생활용품·무상수거제품 전 항목 계산기 (상단 배너 포함)" />
+<style>
+:root{
+  --accent:#2952ff; --bg:#f6f7fb; --card:#fff; --text:#111; --muted:#6b7280;
+  --radius:14px; --xs:10px; --sm:12px; --md:14px; --lg:16px; --xl:18px;
+  --toolbarH:72px; --adbarH:160px;
+}
+*{ box-sizing:border-box; }
+html,body{ height:100%; }
+body{ margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,'Noto Sans KR',Arial,sans-serif; color:var(--text); background:var(--bg);
+      padding-top: calc(var(--adbarH,160px) + var(--toolbarH,72px) + 8px);
+      padding-bottom: calc(96px + env(safe-area-inset-bottom)); overscroll-behavior-y:none; }
+
+/* ===== 상단 고정 배너 (심플) ===== */
+.adbar-wrap{ position:fixed; inset:0 0 auto 0; z-index:40; background:#fff; border-bottom:1px solid #eef; }
+.adbar{ max-width:900px; margin:0 auto; padding:10px 12px; }
+.adcard{ position:relative; display:flex; align-items:center; gap:10px; width:100%; min-height:120px; padding:12px; border:1px solid #e8ebff; border-radius:12px; background:linear-gradient(180deg,#fff,#f8fbff); text-decoration:none; color:inherit; }
+.admedia{ width:180px; height:110px; border-radius:10px; overflow:hidden; background:#eef2ff; flex:0 0 auto; display:flex; align-items:center; justify-content:center; }
+.admedia img{ width:100%; height:100%; object-fit:cover; display:block; }
+.adtitle{ margin:0 0 4px; font-size:var(--lg); font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.addesc{ margin:0; color:var(--muted); font-size:var(--sm); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.adbadge{ position:absolute; left:10px; top:10px; font-size:11px; color:#fff; background:#111827; padding:3px 6px; border-radius:999px; opacity:.85; }
+.addots{ display:flex; gap:6px; align-items:center; justify-content:flex-end; margin-top:8px; }
+.addots button{ width:8px; height:8px; border-radius:999px; border:1px solid #cfd6ff; background:#fff; }
+.addots button.active{ background:#2952ff; border-color:#2952ff; }
+@media (max-width:480px){ .admedia{ width:150px; height:90px; } }
+
+/* ===== 상단 툴바 (고정) ===== */
+.toolbar{ position:fixed; left:0; right:0; top: calc(var(--adbarH,160px)); z-index:35; background:linear-gradient(180deg,#fff 70%,transparent); border-bottom:1px solid #eef; }
+.wrap{ max-width:900px; margin:0 auto; padding:12px; }
+.h1{ margin:0 0 6px; font-size:var(--xl); font-weight:900; }
+.note{ font-size:var(--xs); color:var(--muted); }
+
+/* 카테고리 칩 */
+.tabs{ display:flex; gap:8px; overflow-x:auto; -webkit-overflow-scrolling:touch; padding:6px 0 2px; }
+.tab{ flex:0 0 auto; padding:8px 12px; border-radius:999px; border:1px solid #e6e9f7; background:#fff; font-weight:700; font-size:var(--sm); cursor:pointer; }
+.tab.active{ background:#2952ff; border-color:#2952ff; color:#fff; }
+
+/* ===== 리스트 ===== */
+.list{ display:grid; gap:8px; }
+.card{ background:var(--card); border:1px solid #ececf3; border-radius:12px; padding:12px; display:grid; grid-template-columns: 1fr auto; grid-template-areas:"meta qty" "price qty"; align-items:center; }
+.meta{ grid-area:meta; }
+.name{ margin:0; font-weight:800; font-size:var(--lg); }
+.rule{ margin:2px 0 0; font-size:var(--sm); color:var(--muted); }
+.price{ grid-area:price; margin:8px 0 0; font-size:var(--sm); color:#1f2937; }
+.qtybox{ grid-area:qty; justify-self:end; display:inline-flex; align-items:center; gap:8px; }
+.qbtn{ min-width:42px; height:42px; border-radius:12px; border:1px solid #dfe3f0; background:#fff; font-weight:900; font-size:20px; line-height:40px; display:flex; align-items:center; justify-content:center; user-select:none; }
+.qbtn:active{ transform:translateY(1px); }
+.qty{ min-width:28px; text-align:center; font-variant-numeric:tabular-nums; font-size:var(--lg); }
+
+/* ===== 하단 합계 바 ===== */
+.totalbar{ position:fixed; left:0; right:0; bottom:0; z-index:50; background:#0f172a; color:#fff; box-shadow:0 -6px 16px rgba(0,0,0,.18); }
+.totalwrap{ max-width:900px; margin:0 auto; padding:10px 12px; display:flex; gap:8px; align-items:center; }
+.total{ font-size:20px; font-weight:900; margin-right:auto; }
+.btn{ border:none; background:var(--accent); color:#fff; padding:12px 14px; border-radius:12px; font-weight:800; font-size:var(--md); }
+.btn.gray{ background:#374151; }
+
+/* ===== 모달 (미리보기) ===== */
+.modal{ position:fixed; inset:0; display:none; align-items:center; justify-content:center; z-index:60; }
+.modal.show{ display:flex; }
+.backdrop{ position:absolute; inset:0; background:rgba(0,0,0,.45); }
+.sheet{ position:relative; width:min(92vw,900px); max-height:80vh; overflow:auto; background:#fff; border-radius:14px; box-shadow:0 10px 40px rgba(0,0,0,.2); }
+.sheet header{ position:sticky; top:0; background:#fff; border-bottom:1px solid #eee; padding:12px; display:flex; gap:8px; align-items:center; }
+.sheet h3{ margin:0; font-size:var(--lg); }
+.sheet .close{ margin-left:auto; border:1px solid #e5e7eb; background:#fff; border-radius:10px; padding:8px 12px; }
+.sheet .content{ padding:12px; }
+.preview-row{ display:flex; justify-content:space-between; font-size:var(--md); padding:8px 0; border-bottom:1px dashed #eee; }
+.preview-row > span:nth-child(1){ font-weight:700; }
+.preview-total{ text-align:right; font-size:20px; font-weight:900; padding-top:8px; }
+</style>
+</head>
+<body>
+
+<!-- ===== 상단 고정 배너 ===== -->
+<div class="adbar-wrap" id="adbarWrap">
+  <div class="adbar">
+    <a class="adcard" id="adCard" href="#" target="_blank" rel="noopener nofollow sponsored">
+      <span class="adbadge">광고</span>
+      <div class="admedia"><img id="adImg" alt="광고 이미지" loading="lazy" referrerpolicy="no-referrer" /></div>
+      <div class="admeta">
+        <p class="adtitle" id="adTitle">강동구 이사/정리 전문 · 오늘 방문 견적</p>
+        <p class="addesc" id="adDesc">당일 수거 · 카드/현금 영수증 · 온라인 예약 3% 할인</p>
+        <div class="addots" id="adDots" aria-label="광고 넘기기 점 표시" style="display:none"></div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<!-- ===== 툴바 ===== -->
+<div class="toolbar">
+  <div class="wrap">
+    <div class="h1">중구 대형폐기물 계산기 (모바일 간편형)</div>
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-cat="ALL">전체</button>
+      <button class="tab" data-cat="가구류">가구류</button>
+      <button class="tab" data-cat="가전제품류">가전제품류</button>
+      <button class="tab" data-cat="기타생활용품">기타생활용품</button>
+      <button class="tab" data-cat="무상수거제품">무상수거제품</button>
+    </div>
+    <div class="note">※ 안내용입니다. 실제 신고·스티커 발급은 서울 중구청 시스템을 이용하세요.</div>
+  </div>
+</div>
+
+<!-- ===== 리스트 ===== -->
+<main class="wrap">
+  <div id="list" class="list" aria-live="polite"></div>
+</main>
+
+<!-- ===== 하단 합계 바 ===== -->
+<div class="totalbar" id="totalBar">
+  <div class="totalwrap">
+    <div class="total" id="grandTotal">총 합계: 0 원</div>
+    <button class="btn" id="openPreview" type="button">미리보기</button>
+    <button class="btn gray" id="clearBtn" type="button">초기화</button>
+  </div>
+</div>
+
+<!-- ===== 미리보기 모달 ===== -->
+<div class="modal" id="previewModal" aria-hidden="true">
+  <div class="backdrop" id="previewBackdrop"></div>
+  <div class="sheet">
+    <header>
+      <h3>선택 내역</h3>
+      <button class="close" id="previewClose" type="button">닫기</button>
+    </header>
+    <div class="content">
+      <!-- 배너 미리보기 -->
+      <div class="ad-preview" id="adPreviewBox" style="display:flex; gap:10px; align-items:center; border:1px dashed #cfd6ff; background:#f9fbff; padding:10px; border-radius:10px; margin-bottom:10px;">
+        <div style="width:200px; height:108px; border-radius:10px; overflow:hidden; background:#eef2ff; flex:0 0 auto; display:flex; align-items:center; justify-content:center;">
+          <img id="adPreviewImg" alt="배너 미리보기" referrerpolicy="no-referrer" style="width:100%; height:100%; object-fit:cover; display:block;" />
+        </div>
+        <div>
+          <div style="font-weight:900; margin-bottom:2px;" id="adPreviewTitle"></div>
+          <div style="color:#6b7280; font-size:12px; margin-bottom:4px;" id="adPreviewDesc"></div>
+          <a id="adPreviewLink" href="#" target="_blank" rel="noopener nofollow sponsored" style="display:inline-block; padding:6px 10px; border:1px solid #dbe2ff; border-radius:8px; text-decoration:none;">배너 링크 열기</a>
+        </div>
+      </div>
+
+      <div id="previewEmpty" style="padding:8px 0;color:#666;">선택한 품목이 없습니다. + 버튼으로 수량을 추가하세요.</div>
+      <div id="previewBody" style="display:none;">
+        <div id="previewList"></div>
+        <div class="preview-total" id="previewTotal">총 합계: 0 원</div>
+        <div style="margin-top:12px; display:flex; gap:8px;">
+          <button class="btn" id="previewPrint" type="button">인쇄</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = (s)=>document.querySelector(s);
+const $$ = (s)=>Array.from(document.querySelectorAll(s));
+const money = (n)=> (Number(n)||0).toLocaleString('ko-KR');
+
+// ===== 배너 플레이스홀더 =====
+const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+  <svg xmlns="http://www.w3.org/2000/svg" width="520" height="280">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eaf0ff"/>
+      <stop offset="1" stop-color="#f9fbff"/>
+    </linearGradient></defs>
+    <rect width="100%" height="100%" fill="url(#g)"/>
+    <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#2952ff" font-size="24" font-family="-apple-system,system-ui,Segoe UI,Roboto,Noto Sans KR">광고 이미지</text>
+  </svg>`);
+
+// ===== 배너 데이터 =====
+const ADS = [
+  { image:"https://raw.githubusercontent.com/jsh0333/202509080300/main/banner_1_compressed.jpg", title:"강동구 이사/정리 전문 · 오늘 방문 견적", desc:"당일 수거 · 카드/현금 영수증 · 온라인 예약 3% 할인", href:"https://blog.naver.com/jshjsh0333" },
+  { image:"https://raw.githubusercontent.com/jsh0333/202509080300/main/banner_2_compressed.jpg", title:"송파·강동 집정리 · 빠른 방문", desc:"사진 견적 · 친절 상담 · 카드/현금", href:"https://blog.naver.com/jshjsh0333" },
+  { image:"https://raw.githubusercontent.com/jsh0333/202509080300/main/banner_3_compressed.jpg", title:"대형폐기물 수거 · 합리요금", desc:"사다리차·폐기물 스티커 안내 포함", href:"https://blog.naver.com/jshjsh0333" },
+  { image:"https://raw.githubusercontent.com/jsh0333/202509080300/main/banner_4_compressed.jpg", title:"유품정리 전문가 · 싹다정리", desc:"서울·경기 전지역 · 당일 가능", href:"https://blog.naver.com/jshjsh0333" }
+];
+const withUtm = (url, idx)=>{ try{ const u=new URL(url, location.href); u.searchParams.set('utm_source','bulky-fee-calc'); u.searchParams.set('utm_medium','banner'); u.searchParams.set('utm_campaign','junggu-mobile'); u.searchParams.set('utm_content', String(idx)); return u.toString(); }catch(e){ return url; } };
+let adIndex=0, adTimer=null;
+function renderAd(idx){
+  const ad=ADS[idx%ADS.length];
+  const src=(ad?.image||'').trim();
+  const title=ad?.title||'광고 이미지';
+  const desc=ad?.desc||'';
+  const href=withUtm(ad?.href||'#', idx);
+  const imgEl=document.getElementById('adImg'); if(imgEl){ imgEl.src=src||PLACEHOLDER; imgEl.alt=title; imgEl.onerror=()=>{ imgEl.src=PLACEHOLDER; }; }
+  const tEl=document.getElementById('adTitle'); if(tEl) tEl.textContent=title;
+  const dEl=document.getElementById('adDesc'); if(dEl) dEl.textContent=desc;
+  const card=document.getElementById('adCard'); if(card) card.href=href;
+  // preview sync
+  const pImg=document.getElementById('adPreviewImg'); if(pImg){ pImg.src=src||PLACEHOLDER; pImg.alt=title; pImg.onerror=()=>{ pImg.src=PLACEHOLDER; }; }
+  const pT=document.getElementById('adPreviewTitle'); if(pT) pT.textContent=title;
+  const pD=document.getElementById('adPreviewDesc'); if(pD) pD.textContent=desc;
+  const pL=document.getElementById('adPreviewLink'); if(pL) pL.href=href;
+  // dots
+  document.querySelectorAll('#adDots button').forEach((b,i)=> b.classList.toggle('active', i===idx));
+}
+function buildDots(){ const dots=document.getElementById('adDots'); if(!dots) return; dots.innerHTML=''; if(ADS.length<=1){ dots.style.display='none'; return; } dots.style.display='flex'; ADS.forEach((_,i)=>{ const b=document.createElement('button'); b.setAttribute('aria-label',`${i+1}번 광고 보기`); b.addEventListener('click',()=>{ adIndex=i; renderAd(adIndex); restartAdTimer(); }); dots.appendChild(b); }); }
+function nextAd(){ adIndex=(adIndex+1)%ADS.length; renderAd(adIndex); }
+function restartAdTimer(){ if(adTimer) clearInterval(adTimer); if(ADS.length>1) adTimer=setInterval(nextAd,2000); }
+function computeOffsets(){ const adH=document.getElementById('adbarWrap')?.getBoundingClientRect().height||160; document.documentElement.style.setProperty('--adbarH', adH+'px'); const tb=document.querySelector('.toolbar'); const tbH=tb?.getBoundingClientRect().height||72; document.documentElement.style.setProperty('--toolbarH', tbH+'px'); }
+
+// ===== 중구 수수료표 전체 ITEMS (요약·정규화) =====
+// 포맷: [카테고리, 품목, 규격, 수수료]
+const ITEMS = [
+  // === 가구류 ===
+  ['가구류','가방류','가로 50cm 이상',3000],
+  ['가구류','가방류','가로 50cm 미만',2000],
+  ['가구류','간판(철판)','40cm×100cm 이상',6000],
+  ['가구류','간판(철판)','40cm×100cm 미만',3000],
+  ['가구류','거울','높이 50cm 이상',2000],
+  ['가구류','거울','높이 50cm 미만',1000],
+  ['가구류','건조대','전체',2000],
+  ['가구류','고무통','지름 100cm 이상',5000],
+  ['가구류','고무통','지름 50cm 이상',3000],
+  ['가구류','고무통','지름 50cm 미만',2000],
+  ['가구류','교자상','모든 규격',3000],
+  ['가구류','금고','1m 이상',10000],
+  ['가구류','금고','1m 미만',7000],
+  ['가구류','나무 묶음','직경 40cm',3000],
+  ['가구류','나무판자','개당(2m 이하)',1000],
+  ['가구류','난로','모든 규격',3000],
+  ['가구류','다리미 판','모든 규격',1000],
+  ['가구류','돗자리·장판','3.3㎡당',2000],
+  ['가구류','러닝머신','모든 규격',10000],
+  ['가구류','마네킹','전체',3000],
+  ['가구류','목욕탕 수건함','모든 규격',1000],
+  ['가구류','문짝','목재류',3000],
+  ['가구류','문짝','개당',2000],
+  ['가구류','문갑','모든 규격',3000],
+  ['가구류','밥상','5인용 이상',4000],
+  ['가구류','밥상','3인용 이하',2000],
+  ['가구류','서랍장','5단 이상',4000],
+  ['가구류','서랍장','4단 이하',2000],
+  ['가구류','선풍기(영업용)','날개 50cm 이상',4000],
+  ['가구류','식탁(테이블)','6인용 이상',5000],
+  ['가구류','식탁(테이블)','5인용 이하',4000],
+  ['가구류','식탁(테이블)','4인용 이하',3000],
+  ['가구류','신발장','높이 120cm 이상',3000],
+  ['가구류','신발장','높이 120cm 미만',3000],
+  ['가구류','싱크대','60cm 1개당',1000],
+  ['가구류','아기 침대','모든 규격',4000],
+  ['가구류','액자','대형(넓이 5㎡ 이상)',2000],
+  ['가구류','액자','소형(넓이 5㎡ 미만)',1000],
+  ['가구류','어항','1m 이상',6000],
+  ['가구류','어항','1m 미만',4000],
+  ['가구류','오디오 장식장','모든 규격',3000],
+  ['가구류','의자','일반(4인용 이상)',5000],
+  ['가구류','의자','일반(3인용)',4000],
+  ['가구류','의자','일반(2인용)',3000],
+  ['가구류','의자','일반(1인용)',2000],
+  ['가구류','옷걸이','모든 규격',2000],
+  ['가구류','장롱','90×180cm 이상',10000],
+  ['가구류','장롱','90×180cm 미만',6000],
+  ['가구류','장식장','모든 규격',4000],
+  ['가구류','책꽂이(책장)','4단 이상',3000],
+  ['가구류','책꽂이(책장)','3단 이하',3000],
+  ['가구류','책꽂이(책장)','2단 이하',2000],
+  ['가구류','책상','양수',7000],
+  ['가구류','책상','편수',4000],
+  ['가구류','책상','컴퓨터 또는 서랍없는 책상',3000],
+  ['가구류','침대','2인용(매트리스만)',8000],
+  ['가구류','침대','1인용(매트리스만)',5000],
+  ['가구류','침대','2인용(틀+매트 포함)',10000],
+  ['가구류','침대','1인용(틀+매트 포함)',10000],
+  ['가구류','카페트','3.3㎡당',2000],
+  ['가구류','캐비닛','모든 규격',4000],
+  ['가구류','파티션','1칸당',2000],
+  ['가구류','화장대','모든 규격',3000],
+
+  // === 가전제품류 ===
+  ['가전제품류','가스레인지 받침','모든 규격',2000],
+  ['가전제품류','가스오븐레인지','높이 1m 이상',4000],
+  ['가전제품류','공기청정기','대형(사업장용)',5000],
+  ['가전제품류','김치냉장고','130ℓ 이상',5000],
+  ['가전제품류','김치냉장고','130ℓ 미만',3000],
+  ['가전제품류','냉장고','업소용',15000],
+  ['가전제품류','냉장고','500ℓ 이상',10000],
+  ['가전제품류','냉장고','300ℓ 이상',7000],
+  ['가전제품류','냉장고','300ℓ 미만',4000],
+  ['가전제품류','보일러','16,000cal/h 이상',12000],
+  ['가전제품류','보일러','16,000cal/h 미만',8000],
+  ['가전제품류','보일러 기름 탱크','모든 규격',2000],
+  ['가전제품류','복사기','모든 규격',10000],
+  ['가전제품류','분말 소화기','가정용 10kg 미만',3000],
+  ['가전제품류','선풍기(가정용)','모든 규격',0],
+  ['가전제품류','세단기','모든 규격',5000],
+  ['가전제품류','세면대','모든 규격',3000],
+  ['가전제품류','세탁기','모든 규격',4000],
+  ['가전제품류','세탁기','4인용 이상',10000],
+  ['가전제품류','식기 건조기','모든 규격',3000],
+  ['가전제품류','식기 세척기','모든 규격',5000],
+  ['가전제품류','에어컨','254㎡ 이상',8000],
+  ['가전제품류','에어컨','66㎡ 이상',5000],
+  ['가전제품류','에어컨','66㎡ 미만',3000],
+  ['가전제품류','오디오','대형',5000],
+  ['가전제품류','오디오 장식장','모든 규격',3000],
+  ['가전제품류','온풍기','254㎡ 이상',8000],
+  ['가전제품류','온풍기','66㎡ 이상',5000],
+  ['가전제품류','온풍기','66㎡ 미만',3000],
+  ['가전제품류','자동판매기','대형(음료·커피·담배)',15000],
+  ['가전제품류','자동판매기','소형',5000],
+  ['가전제품류','전기장판(담요)','모든 규격',2000],
+  ['가전제품류','전자 오르간(디지털 피아노)','모든 규격',4000],
+  ['가전제품류','정수기','20ℓ 이상',5000],
+  ['가전제품류','정수기','높이 1m 이상',5000],
+  ['가전제품류','텔레비전','42인치 이상',6000],
+  ['가전제품류','텔레비전','42인치 미만',3000],
+  ['가전제품류','프린터/복합기/팩스','모든 규격',0],
+
+  // === 기타생활용품 ===
+  ['기타생활용품','병풍','2폭당',1000],
+  ['기타생활용품','보행기','모든 규격',2000],
+  ['기타생활용품','비키니(간이)옷장','모든 규격',3000],
+  ['기타생활용품','샤워부스/욕조','일반',7000],
+  ['기타생활용품','서랍장','5단 이상',4000],
+  ['기타생활용품','소파','4인용 이상',10000],
+  ['기타생활용품','소파','3인용',8000],
+  ['기타생활용품','소파','2인용',6000],
+  ['기타생활용품','소파','1인용',3000],
+  ['기타생활용품','스피커','개당',1000],
+  ['기타생활용품','쓰레기통','사무실·옥외용',2000],
+  ['기타생활용품','쓰레기통','가정용',1000],
+  ['기타생활용품','어항','차 탁자',2000],
+  ['기타생활용품','유리(거울/판유리)','1㎡당',2000],
+  ['기타생활용품','유모차(보행기)','모든 규격',3000],
+  ['기타생활용품','유아용 목마','모든 규격',1000],
+  ['기타생활용품','유아용 자동차','모든 규격',2000],
+  ['기타생활용품','의류/이불(요·담요)','1채당',2000],
+  ['기타생활용품','인형·장난감류','개당',1000],
+  ['기타생활용품','인형·장난감류','대형(음료·카페·담배?)',15000],
+  ['기타생활용품','자전거','성인용',5000],
+  ['기타생활용품','자전거','아동용 2륜',4000],
+  ['기타생활용품','자전거','유아용 3륜',3000],
+  ['기타생활용품','장롱','30cm당',3000],
+  ['기타생활용품','장식장','모든 규격',4000],
+  ['기타생활용품','재봉틀','모든 규격',3000],
+  ['기타생활용품','재봉틀대','모든 규격',3000],
+  ['기타생활용품','정리함(찬장)','1칸',2000],
+  ['기타생활용품','책꽂이(책장)','90×180cm 이상',10000],
+  ['기타생활용품','책상','양수',7000],
+  ['기타생활용품','책상','편수',4000],
+  ['기타생활용품','캐비닛','모든 규격',4000],
+  ['기타생활용품','카펫','3.3㎡당',2000],
+  ['기타생활용품','항아리','용기 제품',2000],
+  ['기타생활용품','헬스 기구','5kg 이상',6000],
+  ['기타생활용품','헬스 기구','5kg 이하',4000],
+  ['기타생활용품','헬스 자전거','모든 규격',4000],
+  ['기타생활용품','화분','대형(직경 50cm 이상)',2000],
+  ['기타생활용품','화분','소형(직경 50cm 미만)',1000],
+  ['기타생활용품','화장대','모든 규격',3000],
+  ['기타생활용품','환풍기','모든 규격',2000],
+  ['기타생활용품','히터','모든 규격',2000],
+
+  // === 무상수거제품 ===
+  ['무상수거제품','VTR/DVD','모든 규격',0],
+  ['무상수거제품','가습기','모든 규격',0],
+  ['무상수거제품','가스레인지','모든 규격',0],
+  ['무상수거제품','가스오븐레인지','높이 1m 미만',0],
+  ['무상수거제품','공기청정기','높이 1m 미만',0],
+  ['무상수거제품','노트북컴퓨터','모든 규격',0],
+  ['무상수거제품','녹즙(믹서)기','모든 규격',0],
+  ['무상수거제품','다리미','모든 규격',0],
+  ['무상수거제품','모뎀','모든 규격',0],
+  ['무상수거제품','보온밥통(솥)','모든 규격',0],
+  ['무상수거제품','복합기/스캐너','모든 규격',0],
+  ['무상수거제품','스캐너','모든 규격',0],
+  ['무상수거제품','시계(전기·건전지)','1m 미만',0],
+  ['무상수거제품','에어컨 실외기','모든 규격',0],
+  ['무상수거제품','오디오세트','높이 1m 미만',0],
+  ['무상수거제품','전화기','모든 규격',0],
+  ['무상수거제품','전기밥솥','모든 규격',0],
+  ['무상수거제품','전기장판','모든 규격',0],
+  ['무상수거제품','전기히터','모든 규격',0],
+  ['무상수거제품','전자레인지','모든 규격',0],
+  ['무상수거제품','정수기','높이 1m 미만',0],
+  ['무상수거제품','청소기','모든 규격',0],
+  ['무상수거제품','카세트 라디오','모든 규격',0],
+  ['무상수거제품','컴퓨터 본체','모든 규격',0],
+  ['무상수거제품','모니터','모든 규격',0],
+  ['무상수거제품','키보드','모든 규격',0],
+  ['무상수거제품','컴퓨터 오락기','모든 규격',0],
+  ['무상수거제품','탈수기','모든 규격',0],
+  ['무상수거제품','토스터기','모든 규격',0],
+  ['무상수거제품','팩시밀리','모든 규격',0],
+  ['무상수거제품','프린터기','모든 규격',0],
+  ['무상수거제품','헤어드라이기','모든 규격',0]
+];
+
+// ===== 상태 =====
+const state = { qty:{}, filter:'ALL' };
+
+/* ===== 렌더링 ===== */
+function renderList(){
+  const root = $('#list'); root.innerHTML = '';
+  ITEMS.forEach((it, idx)=>{
+    const [cat,name,rule,price] = it; if(state.filter!=='ALL' && state.filter!==cat) return;
+    const key = String(idx); const qty = state.qty[key]||0;
+    const card = document.createElement('div'); card.className='card'; card.dataset.key=key;
+    card.innerHTML = `
+      <div class="meta">
+        <p class="name">${name}</p>
+        <p class="rule">${rule||'-'} · <strong>${money(price)}</strong>원</p>
+      </div>
+      <div class="qtybox">
+        <button class="qbtn" data-k="${key}" data-d="-1" aria-label="감소">−</button>
+        <span class="qty" id="q_${key}">${qty}</span>
+        <button class="qbtn" data-k="${key}" data-d="1" aria-label="증가">＋</button>
+      </div>`;
+    root.appendChild(card);
+  });
+  updateTotal();
+}
+
+function updateTotal(){
+  let total=0; for(const [k,qty] of Object.entries(state.qty)) if(qty>0){ total += ITEMS[+k][3]*qty; }
+  $('#grandTotal').textContent = '총 합계: ' + money(total) + ' 원';
+  try{ localStorage.setItem('bulky_fee_qty', JSON.stringify(state.qty)); }catch(e){}
+}
+
+function handleDelta(target){
+  const btn = target.closest?.('.qbtn'); if(!btn) return;
+  const k = btn.getAttribute('data-k'); let d = parseInt(btn.getAttribute('data-d'),10);
+  const cur = state.qty[k]||0; state.qty[k] = Math.max(0, cur + d);
+  const qEl = $('#q_'+k); if(qEl) qEl.textContent = state.qty[k];
+  updateTotal();
+}
+
+/* ===== 미리보기 ===== */
+function openPreview(){
+  const list = $('#previewList'); list.innerHTML=''; let any=false, total=0;
+  Object.entries(state.qty).forEach(([k,qty])=>{ if(qty<=0) return; any=true; const [,name,rule,price]=ITEMS[+k]; const amt = price*qty;
+    const row = document.createElement('div'); row.className='preview-row';
+    row.innerHTML = `<span>${name} <small style="color:#6b7280">(${rule||'-'})</small></span><span>${money(price)}×${qty} = <strong>${money(amt)}</strong></span>`;
+    list.appendChild(row); total+=amt; });
+  $('#previewTotal').textContent = '총 합계: ' + money(total) + ' 원';
+  $('#previewEmpty').style.display = any?'none':'block';
+  $('#previewBody').style.display = any?'block':'none';
+  $('#previewModal').classList.add('show');
+}
+
+/* ===== 탭 필터 ===== */
+function bindTabs(){
+  $('#tabs').addEventListener('click', (e)=>{
+    const b=e.target.closest('.tab'); if(!b) return; $$('#tabs .tab').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+    state.filter = b.getAttribute('data-cat'); renderList(); window.scrollTo({ top:document.querySelector('.toolbar').offsetTop, behavior:'smooth' });
+  });
+}
+
+/* ===== 초기화 ===== */
+function init(){
+  // 배너 세팅
+  buildDots(); renderAd(0); restartAdTimer();
+  document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ if(adTimer) clearInterval(adTimer); } else { restartAdTimer(); } });
+  computeOffsets(); window.addEventListener('resize', computeOffsets); window.addEventListener('orientationchange', computeOffsets);
+
+  // 로컬스토리지 복원
+  try{ const saved=JSON.parse(localStorage.getItem('bulky_fee_qty')||'{}'); if(saved && typeof saved==='object') state.qty = saved; }catch(e){}
+  renderList(); bindTabs();
+
+  // 이벤트
+  document.body.addEventListener('click', (e)=>{ if(e.target.closest('.qbtn')) handleDelta(e.target); });
+  $('#openPreview').addEventListener('click', openPreview);
+  $('#previewClose').addEventListener('click', ()=> $('#previewModal').classList.remove('show'));
+  $('#previewBackdrop').addEventListener('click', ()=> $('#previewModal').classList.remove('show'));
+  $('#previewPrint').addEventListener('click', ()=>window.print());
+  $('#clearBtn').addEventListener('click', ()=>{ state.qty={}; try{ localStorage.removeItem('bulky_fee_qty'); }catch(e){} renderList(); updateTotal(); });
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', init); else init();
+</script>
+</body>
+</html>
